@@ -31,8 +31,7 @@ export default function Home() {
     // notes: "Thank you for your business!",
   });
   const [isGenerating, setIsGenerating] = useState(false);
-  const previewRef = useRef(null);
-
+  const previewRef = useRef<HTMLDivElement>(null);
   const handleDownloadPDF = async () => {
     const element = previewRef.current;
     if (!element) return;
@@ -41,15 +40,20 @@ export default function Home() {
     try {
       const imgData = await toPng(element, { pixelRatio: 2 });
 
-      const elementWidth = element.offsetWidth;
-      const elementHeight = element.offsetHeight;
+      const { width: elementWidth, height: elementHeight } =
+        element.getBoundingClientRect();
+
+      if (!elementWidth || !elementHeight) {
+        throw new Error("Preview element has no measurable size.");
+      }
+
       const pdfWidth = 210; // A4 width in mm
       const pdfHeight = (elementHeight * pdfWidth) / elementWidth;
 
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [pdfWidth, Math.max(347, pdfHeight)], // Ensure at least A4 height
+        format: [pdfWidth, Math.max(297, pdfHeight)], // A4 height is 297mm, not 347
       });
 
       pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
